@@ -397,6 +397,8 @@ body.loy .promo b.t{background:linear-gradient(90deg,#ff5fa8,#ffb02a);color:#2a0
 .wl .wtx{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:.85rem;border-bottom:1px dashed #ffffff18}
 .wl .wtx .n{opacity:.8}.wl .wtx .up{color:#2ee68a}.wl .wtx .dn{color:#ff9b9b}
 .wl .note.ok{color:var(--g)}
+.wl .wqty{display:inline-flex;align-items:center;gap:14px}.wl .wqty b{min-width:30px;text-align:center;font-size:1.25rem}.wl .wqty .mini{width:40px;height:40px;padding:0;font-size:1.25rem;line-height:1}
+.wl .inp{display:block;width:100%;margin:8px 0}
 .abar .wbal{margin-left:8px;font-weight:800;color:var(--g)}
 .card .stk{font-size:.78rem;color:var(--g);margin:2px 0 6px}
 button.add.buy{background:linear-gradient(135deg,var(--g),#2ee68a);color:#04120a;font-weight:800}
@@ -968,27 +970,33 @@ paintAcct=function(){_paW();var s=getSess();if(!LIVE||!s){WAL=null;return}
  if(WAL===null&&Date.now()-WALT>20000)refreshWallet();
  var bar=document.querySelector("#acctBar .abar");if(!bar)return;var nm=bar.querySelector("span"),g=bar.querySelector(".ag");if(!g)return;
  if(WAL!==null&&nm&&!bar.querySelector(".wbal")){var w=document.createElement("span");w.className="wbal";w.textContent="💰 "+wbaht(WAL);nm.appendChild(w)}
- if(!bar.querySelector('[data-wl="topup"]')){g.insertAdjacentHTML("afterbegin",'<button type="button" class="pri" data-wl="topup">💰 เติมเงิน</button><button type="button" data-wl="hist">🧾 ประวัติการซื้อ</button>')}
+ if(!bar.querySelector('[data-wl="topup"]')){g.insertAdjacentHTML("afterbegin",'<button type="button" class="pri" data-wl="topup">💰 เติมเงิน</button><button type="button" data-wl="hist">🧾 ประวัติการซื้อ</button><button type="button" data-wl="pw">🔑 เปลี่ยนรหัสผ่าน</button>')}
 };
 function closeWm(){var m=document.getElementById("wmod");if(m)m.remove()}
 function wm(html){closeWm();var m=document.createElement("div");m.className="wmod";m.id="wmod";m.innerHTML='<div class="wbox wl"><button type="button" class="wx" data-wl="close" aria-label="ปิด">✕</button>'+html+'</div>';document.body.appendChild(m);return m}
 function copyText(t,btn){var ok=function(){if(btn){var o=btn.textContent;btn.textContent="คัดลอกแล้ว ✓";setTimeout(function(){btn.textContent=o},1500)}};
  try{navigator.clipboard.writeText(t).then(ok,function(){say("คัดลอกไม่ได้ กรุณาจดเอง")})}catch(e){say("คัดลอกไม่ได้ กรุณาจดเอง")}}
-var WERR={insufficient_balance:"ยอดเงินไม่พอ กรุณาเติมเงินก่อน",out_of_stock:"สินค้าชิ้นนี้หมดแล้ว",not_found:"ไม่พบสินค้า",not_for_sale:"สินค้านี้ยังไม่เปิดขาย",banned:"บัญชีนี้ถูกระงับ",login_required:"เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่"};
+var WERR={insufficient_balance:"ยอดเงินไม่พอ กรุณาเติมเงินก่อน",out_of_stock:"สินค้าชิ้นนี้หมดแล้ว",not_found:"ไม่พบสินค้า",not_for_sale:"สินค้านี้ยังไม่เปิดขาย",banned:"บัญชีนี้ถูกระงับ",login_required:"เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่",bad_qty:"จำนวนไม่ถูกต้อง (ซื้อได้ครั้งละ 1–10 ชิ้น)",bad_password:"รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร",rate_limited:"ลองผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่"};
 function werr(er){var k=String(er&&er.code||er&&er.message||""),f=Object.keys(WERR).filter(function(x){return k.indexOf(x)>-1})[0];return {key:f||"",msg:f?WERR[f]:"เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"}}
+var BQ=1,LASTKEYS=[];
+function buyMax(k){var n=stockOf(k);return Math.max(1,Math.min(10,n===undefined?10:n))}
+function buyPaint(k){var c=CAT[k];if(!c)return;var q=document.getElementById("wq"),t=document.getElementById("wtot"),g=document.getElementById("wgo"),r=document.getElementById("werr");
+ if(q)q.textContent=BQ;if(t)t.textContent=wbaht(c.price*BQ);if(g)g.textContent="ยืนยันซื้อ "+BQ+" ชิ้น • "+wbaht(c.price*BQ);
+ if(r){if(WAL!==null&&WAL<c.price*BQ)r.innerHTML='ยอดเงินไม่พอ <a href="#" data-wl="topup">เติมเงิน</a>';else r.textContent=""}}
 function buyNow(k){
  var s=getSess();if(!s){authModal("login",function(){buyNow(k)});say("กรุณาเข้าสู่ระบบก่อนซื้อ");return}
- var c=CAT[k];if(!c||c.price===null||c.price===undefined)return;
- wm('<h3>ยืนยันการซื้อ</h3><p class="wsub">'+c.name+' • '+c.dur+'</p><div class="wrow"><span>ราคา</span><b>'+wbaht(c.price)+'</b></div><div class="wrow"><span>ยอดเงินของคุณ</span><b id="wbb">'+(WAL===null?"...":wbaht(WAL))+'</b></div><p class="wsub">ซื้อแล้วได้รับของทันที และดูย้อนหลังได้ที่ "ประวัติการซื้อ"</p><div id="werr" class="note bad" role="alert"></div><button class="main" id="wgo" data-wl="buy" data-k="'+k+'" type="button">ยืนยันซื้อ '+wbaht(c.price)+'</button>');
- refreshWallet(function(){var e=document.getElementById("wbb");if(e&&WAL!==null){e.textContent=wbaht(WAL);if(WAL<c.price){var r=document.getElementById("werr");if(r)r.innerHTML='ยอดเงินไม่พอ <a href="#" data-wl="topup">เติมเงิน</a>'}}});
+ var c=CAT[k];if(!c||c.price===null||c.price===undefined)return;BQ=1;
+ wm('<h3>ยืนยันการซื้อ</h3><p class="wsub">'+c.name+' • '+c.dur+'</p><div class="wrow"><span>ราคาต่อชิ้น</span><b>'+wbaht(c.price)+'</b></div><div class="wrow"><span>จำนวน</span><span class="wqty"><button type="button" class="mini" data-wl="qm" data-k="'+k+'" aria-label="ลดจำนวน">−</button><b id="wq">1</b><button type="button" class="mini" data-wl="qp" data-k="'+k+'" aria-label="เพิ่มจำนวน">+</button></span></div><div class="wrow"><span>รวม</span><b id="wtot">'+wbaht(c.price)+'</b></div><div class="wrow"><span>ยอดเงินของคุณ</span><b id="wbb">'+(WAL===null?"...":wbaht(WAL))+'</b></div><p class="wsub">ซื้อแล้วได้รับของทันที (ซื้อได้ครั้งละไม่เกิน 10 ชิ้น) และดูย้อนหลังได้ที่ "ประวัติการซื้อ"</p><div id="werr" class="note bad" role="alert"></div><button class="main" id="wgo" data-wl="buy" data-k="'+k+'" type="button">ยืนยันซื้อ 1 ชิ้น • '+wbaht(c.price)+'</button>');
+ refreshWallet(function(){var e=document.getElementById("wbb");if(e&&WAL!==null){e.textContent=wbaht(WAL);buyPaint(k)}});
 }
 function doBuy(k,btn){
  var s=getSess();if(!s)return;btn.disabled=true;btn.textContent="กำลังซื้อ...";var e=document.getElementById("werr");if(e)e.textContent="";
- rpc("buy_with_wallet",{p_session:s.token,p_product:k}).then(function(r){
+ rpc("buy_with_wallet",{p_session:s.token,p_product:k,p_qty:BQ}).then(function(r){
   if(!r||!r.ok)throw new Error("fail");
   WAL=+r.balance;paintAcct();loadStock();
-  wm('<h3>🎉 ซื้อสำเร็จ</h3><p class="wsub">'+esc(r.category)+' • '+esc(r.name)+' • '+wbaht(r.price)+'</p><div class="wsec">ของที่คุณได้รับ</div><div class="wkey" id="wkey"></div><button class="main" id="wcp" data-wl="copykey" type="button">คัดลอก</button><p class="wsub">เก็บไว้ที่เมนู <b>ประวัติการซื้อ</b> ดูย้อนหลังได้ตลอด • ยอดคงเหลือ '+wbaht(r.balance)+'</p><button class="ghost" data-wl="hist" type="button">ไปที่ประวัติการซื้อ</button>');
-  var kd=document.getElementById("wkey");kd.textContent=r.secret;kd.dataset.v=r.secret;
+  var L=Array.isArray(r.items)&&r.items.length?r.items.map(function(x){return x.secret}):[r.secret];LASTKEYS=L;
+  wm('<h3>🎉 ซื้อสำเร็จ</h3><p class="wsub">'+esc(r.category)+' • '+esc(r.name)+' • '+L.length+' ชิ้น • รวม '+wbaht(r.total||r.price)+'</p><div class="wsec">ของที่คุณได้รับ</div><div id="wkeys"></div>'+(L.length>1?'<button class="main" id="wcp" data-wl="copyall" type="button">คัดลอกทั้งหมด</button>':'')+'<p class="wsub">เก็บไว้ที่เมนู <b>ประวัติการซื้อ</b> ดูย้อนหลังได้ตลอด • ยอดคงเหลือ '+wbaht(r.balance)+'</p><button class="ghost" data-wl="hist" type="button">ไปที่ประวัติการซื้อ</button>');
+  var kb=document.getElementById("wkeys");L.forEach(function(sv){var d=document.createElement("div");d.className="wit";d.innerHTML='<div class="wkey"></div><button type="button" class="mini" data-wl="copyh">คัดลอก</button>';var kd=d.querySelector(".wkey");kd.textContent=sv;kd.dataset.v=sv;kb.appendChild(d)});
  }).catch(function(er){
   var x=werr(er);btn.disabled=false;btn.textContent="ยืนยันซื้อ";
   if(x.key==="login_required"){setSess(null);paintAcct();closeWm();authModal("login",function(){buyNow(k)});say(x.msg);return}
@@ -1020,6 +1028,24 @@ function doTopup(btn){
   e.className="note bad";e.textContent=(x.j&&x.j.message)||"เติมเงินไม่สำเร็จ ลองใหม่หรือติดต่อแอดมิน";
  }).catch(function(){btn.disabled=false;btn.textContent="เติมเงิน";e.className="note bad";e.innerHTML='ระบบเติมเงินอัตโนมัติยังไม่พร้อมใช้งาน กรุณา <a href="'+esc(IGURL)+'" target="_blank" rel="noopener">ติดต่อแอดมิน</a> เพื่อเติมเงิน'});
 }
+function pwModal(){
+ var s=getSess();if(!s){authModal("login",pwModal);return}
+ wm('<h3>🔑 เปลี่ยนรหัสผ่าน</h3><p class="wsub">รหัสใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร เมื่อเปลี่ยนแล้ว อุปกรณ์อื่นที่ล็อกอินอยู่จะถูกออกจากระบบ</p><input class="inp" id="pw0" type="password" placeholder="รหัสผ่านเดิม" autocomplete="current-password"><input class="inp" id="pw1" type="password" placeholder="รหัสผ่านใหม่ (8 ตัวขึ้นไป)" autocomplete="new-password"><input class="inp" id="pw2" type="password" placeholder="พิมพ์รหัสใหม่อีกครั้ง" autocomplete="new-password"><div id="werr" class="note" role="alert"></div><button class="main" id="wpw" data-wl="dopw" type="button">บันทึกรหัสใหม่</button>');
+ setTimeout(function(){var i=document.getElementById("pw0");if(i)i.focus()},50);
+}
+function doPw(btn){
+ var s=getSess();if(!s)return;var e=document.getElementById("werr"),o=document.getElementById("pw0").value,n=document.getElementById("pw1").value,n2=document.getElementById("pw2").value;e.className="note bad";
+ if(!o||!n){e.textContent="กรุณากรอกให้ครบ";return}
+ if(n.length<8){e.textContent=WERR.bad_password;return}
+ if(n!==n2){e.textContent="รหัสผ่านใหม่สองช่องไม่ตรงกัน";return}
+ if(n===o){e.textContent="รหัสใหม่ต้องไม่เหมือนรหัสเดิม";return}
+ btn.disabled=true;btn.textContent="กำลังบันทึก...";
+ rpc("customer_change_password",{p_session:s.token,p_old:o,p_new:n}).then(function(r){
+  btn.disabled=false;btn.textContent="บันทึกรหัสใหม่";
+  if(r&&r.ok){e.className="note ok";e.textContent="เปลี่ยนรหัสผ่านสำเร็จ";say("เปลี่ยนรหัสผ่านสำเร็จ");document.getElementById("pw0").value="";document.getElementById("pw1").value="";document.getElementById("pw2").value="";return}
+  e.textContent=(r&&r.error==="invalid_credentials")?"รหัสผ่านเดิมไม่ถูกต้อง":"เปลี่ยนรหัสไม่สำเร็จ ลองใหม่"
+ }).catch(function(er){btn.disabled=false;btn.textContent="บันทึกรหัสใหม่";var x=werr(er);if(x.key==="login_required"){setSess(null);paintAcct();closeWm();authModal("login");say(x.msg);return}e.textContent=x.msg});
+}
 function histModal(){
  var s=getSess();if(!s){authModal("login",histModal);return}
  wm('<h3>🧾 ประวัติการซื้อ</h3><p class="wsub">ยอดเงินคงเหลือ <b id="wbb">'+(WAL===null?"...":wbaht(WAL))+'</b> <button type="button" class="mini" data-wl="topup">+ เติมเงิน</button></p><div id="wlist" class="wlist"><p class="wsub">กำลังโหลด...</p></div><div class="wsec">ประวัติยอดเงิน</div><div id="wtx" class="wlist"></div>');
@@ -1047,13 +1073,13 @@ document.addEventListener("click",function(e){
  var w=e.target.closest&&e.target.closest("[data-wl]");if(!w)return;e.preventDefault();e.stopPropagation();
  var a=w.dataset.wl;
  if(a==="close")closeWm();else if(a==="topup")topupModal();else if(a==="hist")histModal();
- else if(a==="buy")doBuy(w.dataset.k,w);else if(a==="dotopup")doTopup(w);
+ else if(a==="buy")doBuy(w.dataset.k,w);else if(a==="qm"){BQ=Math.max(1,BQ-1);buyPaint(w.dataset.k)}else if(a==="qp"){BQ=Math.min(buyMax(w.dataset.k),BQ+1);buyPaint(w.dataset.k)}else if(a==="pw")pwModal();else if(a==="dopw")doPw(w);else if(a==="copyall")copyText(LASTKEYS.join("\n"),w);else if(a==="dotopup")doTopup(w);
  else if(a==="copykey"){var kd=document.getElementById("wkey");if(kd)copyText(kd.dataset.v||"",w)}
  else if(a==="copyh"){var el=w.parentNode.querySelector(".wkey");if(el)copyText(el.dataset.v||"",w)}
 },true);
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="wmod")closeWm()});
 function wDrawer(){if(!LIVE)return;var f=document.querySelector('nav button[data-m="faq"]');if(!f||document.querySelector('nav [data-wl="topup"]'))return;
- f.parentNode.insertAdjacentHTML("afterbegin",'<button type="button" data-wl="topup"><i>💰</i>เติมเงิน</button><button type="button" data-wl="hist"><i>🧾</i>ประวัติการซื้อ</button>')}
+ f.parentNode.insertAdjacentHTML("afterbegin",'<button type="button" data-wl="topup"><i>💰</i>เติมเงิน</button><button type="button" data-wl="hist"><i>🧾</i>ประวัติการซื้อ</button><button type="button" data-wl="pw"><i>🔑</i>เปลี่ยนรหัสผ่าน</button>')}
 setInterval(wDrawer,1500);
 
 </script>
