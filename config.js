@@ -1,1 +1,1 @@
-window.DD_CONFIG={SUPABASE_URL:"https://mzbiwuhxrjzkosxasbkq.supabase.co",SUPABASE_ANON_KEY:"sb_publishable_Uw9xxx8F82rKyP_ByaaXYA_CvsAz05X",TOPUP_URL:"https://mzbiwuhxrjzkosxasbkq.supabase.co/functions/v1/hyper-handler"};
+window.DD_CONFIG={TRUEMONEY_PHONE:"",TRUEMONEY_NAME:"",MIN_TOPUP:20,SUPABASE_URL:"https://mzbiwuhxrjzkosxasbkq.supabase.co",SUPABASE_ANON_KEY:"sb_publishable_Uw9xxx8F82rKyP_ByaaXYA_CvsAz05X",TOPUP_URL:"https://mzbiwuhxrjzkosxasbkq.supabase.co/functions/v1/hyper-handler"};

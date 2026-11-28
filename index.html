@@ -399,6 +399,11 @@ body.loy .promo b.t{background:linear-gradient(90deg,#ff5fa8,#ffb02a);color:#2a0
 .wl .note.ok{color:var(--g)}
 .wl .wqty{display:inline-flex;align-items:center;gap:14px}.wl .wqty b{min-width:30px;text-align:center;font-size:1.25rem}.wl .wqty .mini{width:40px;height:40px;padding:0;font-size:1.25rem;line-height:1}
 .wl .inp{display:block;width:100%;margin:8px 0}
+.wl .wtabs{display:flex;gap:6px;margin:6px 0 10px}.wl .wtabs button{flex:1;border:1px solid #ffffff33;background:#ffffff0d;color:inherit;border-radius:12px;padding:9px 6px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}.wl .wtabs button.on{border-color:var(--g);background:#2ee68a1f;color:var(--g)}
+.wl .wacct{background:#000a;border:1px solid var(--g);border-radius:12px;padding:10px 12px;margin:6px 0}.wl .wacct small{opacity:.75}.wl .wnum{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:1.2rem;margin-top:2px}
+.wl .wup{display:flex;align-items:center;justify-content:center;min-height:120px;margin:8px 0;border:2px dashed #ffffff40;border-radius:14px;text-align:center;cursor:pointer;padding:10px;overflow:hidden}.wl .wup small{opacity:.7}.wl .wup img{max-width:100%;max-height:260px;border-radius:8px}
+.wl .st{white-space:nowrap}.wl .st.pending{color:#ffd166}.wl .st.approved{color:#2ee68a}.wl .st.rejected{color:#ff9b9b}
+
 .abar .wbal{margin-left:8px;font-weight:800;color:var(--g)}
 .card .stk{font-size:.78rem;color:var(--g);margin:2px 0 6px}
 button.add.buy{background:linear-gradient(135deg,var(--g),#2ee68a);color:#04120a;font-weight:800}
@@ -976,7 +981,7 @@ function closeWm(){var m=document.getElementById("wmod");if(m)m.remove()}
 function wm(html){closeWm();var m=document.createElement("div");m.className="wmod";m.id="wmod";m.innerHTML='<div class="wbox wl"><button type="button" class="wx" data-wl="close" aria-label="ปิด">✕</button>'+html+'</div>';document.body.appendChild(m);return m}
 function copyText(t,btn){var ok=function(){if(btn){var o=btn.textContent;btn.textContent="คัดลอกแล้ว ✓";setTimeout(function(){btn.textContent=o},1500)}};
  try{navigator.clipboard.writeText(t).then(ok,function(){say("คัดลอกไม่ได้ กรุณาจดเอง")})}catch(e){say("คัดลอกไม่ได้ กรุณาจดเอง")}}
-var WERR={insufficient_balance:"ยอดเงินไม่พอ กรุณาเติมเงินก่อน",out_of_stock:"สินค้าชิ้นนี้หมดแล้ว",not_found:"ไม่พบสินค้า",not_for_sale:"สินค้านี้ยังไม่เปิดขาย",banned:"บัญชีนี้ถูกระงับ",login_required:"เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่",bad_qty:"จำนวนไม่ถูกต้อง (ซื้อได้ครั้งละ 1–10 ชิ้น)",bad_password:"รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร",rate_limited:"ลองผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่"};
+var WERR={insufficient_balance:"ยอดเงินไม่พอ กรุณาเติมเงินก่อน",out_of_stock:"สินค้าชิ้นนี้หมดแล้ว",not_found:"ไม่พบสินค้า",not_for_sale:"สินค้านี้ยังไม่เปิดขาย",banned:"บัญชีนี้ถูกระงับ",login_required:"เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่",bad_qty:"จำนวนไม่ถูกต้อง (ซื้อได้ครั้งละ 1–10 ชิ้น)",bad_password:"รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร",rate_limited:"ลองผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่",bad_amount:"จำนวนเงินไม่ถูกต้อง",bad_image:"รูปสลิปไม่ถูกต้องหรือใหญ่เกินไป",too_many_pending:"คุณมีสลิปรอตรวจสอบครบ 3 ใบแล้ว กรุณารอแอดมินตรวจก่อน"};
 function werr(er){var k=String(er&&er.code||er&&er.message||""),f=Object.keys(WERR).filter(function(x){return k.indexOf(x)>-1})[0];return {key:f||"",msg:f?WERR[f]:"เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"}}
 var BQ=1,LASTKEYS=[];
 function buyMax(k){var n=stockOf(k);return Math.max(1,Math.min(10,n===undefined?10:n))}
@@ -1004,15 +1009,75 @@ function doBuy(k,btn){
   if(e)e.innerHTML=esc(x.msg)+(x.key==="insufficient_balance"?' <a href="#" data-wl="topup">เติมเงิน</a>':"");
  });
 }
-function topupModal(){
+var SLIP=null,SLIPIMG="";
+function tmPhone(){return String((typeof SBC!=="undefined"&&SBC.TRUEMONEY_PHONE)||"").replace(/[^0-9]/g,"")}
+function tmMin(){var m=+((typeof SBC!=="undefined"&&SBC.MIN_TOPUP)||20);return m>0?m:20}
+function fmtPhone(p){return p.length===10?p.slice(0,3)+"-"+p.slice(3,6)+"-"+p.slice(6):p}
+function topupModal(tab){
  var s=getSess();if(!s){authModal("login",topupModal);return}
- wm('<h3>💰 เติมเงิน</h3><p class="wsub">ยอดเงินคงเหลือ <b id="wbb">'+(WAL===null?"...":wbaht(WAL))+'</b></p>'+
-  '<ol class="wsteps"><li>เปิดแอป <b>TrueMoney Wallet</b> → เมนู <b>ซองของขวัญ</b></li><li>สร้างซอง <b>1 คนรับ</b> ใส่จำนวนเงินที่จะเติม</li><li>คัดลอก <b>ลิงก์ซอง</b> แล้ววางด้านล่าง</li></ol>'+
+ SLIPIMG="";tab=tab==="slip"?"slip":"ang";
+ wm('<h3>💰 เติมเงินเข้าระบบ</h3><p class="wsub">ยอดเงินคงเหลือ <b id="wbb">'+(WAL===null?"...":wbaht(WAL))+'</b></p>'+
+  '<div class="wtabs"><button type="button" data-wl="tab" data-t="ang" class="'+(tab==="ang"?"on":"")+'">🧧 ซองทรูมันนี่</button><button type="button" data-wl="tab" data-t="slip" class="'+(tab==="slip"?"on":"")+'">📲 โอนทรู (สลิป)</button></div><div id="wtab"></div>');
+ tabPaint(tab);
+ refreshWallet(function(){var e=document.getElementById("wbb");if(e&&WAL!==null)e.textContent=wbaht(WAL)});
+}
+function tabPaint(tab){
+ var box=document.getElementById("wtab");if(!box)return;
+ document.querySelectorAll(".wtabs button").forEach(function(x){x.classList.toggle("on",x.dataset.t===tab)});
+ if(tab==="ang"){
+  box.innerHTML='<div class="wsec">เติมอัตโนมัติด้วยซองของขวัญ</div><ol class="wsteps"><li>เปิดแอป <b>TrueMoney Wallet</b> → เมนู <b>ซองของขวัญ</b></li><li>สร้างซอง <b>1 คนรับ</b> ใส่จำนวนเงินที่จะเติม</li><li>คัดลอก <b>ลิงก์ซอง</b> แล้ววางด้านล่าง</li></ol>'+
   '<input class="inp" id="wlink" placeholder="วางลิงก์ซองที่นี่ (https://gift.truemoney.com/...)" autocomplete="off" autocapitalize="none" spellcheck="false">'+
   '<div id="werr" class="note" role="alert"></div><button class="main" id="wtu" data-wl="dotopup" type="button">เติมเงิน</button>'+
-  '<p class="wsub">ยอดที่ได้ = จำนวนเงินในซอง ซองที่ใช้แล้วเติมซ้ำไม่ได้ ไม่สามารถคืนเงินได้ มีปัญหาติดต่อแอดมินทางอินสตาแกรม</p>');
- refreshWallet(function(){var e=document.getElementById("wbb");if(e&&WAL!==null)e.textContent=wbaht(WAL)});
- setTimeout(function(){var i=document.getElementById("wlink");if(i)i.focus()},50);
+  '<p class="wsub">ยอดที่ได้ = จำนวนเงินในซอง ซองที่ใช้แล้วเติมซ้ำไม่ได้ ไม่สามารถคืนเงินได้ มีปัญหาติดต่อแอดมินทางอินสตาแกรม</p>';
+  setTimeout(function(){var i=document.getElementById("wlink");if(i)i.focus()},50);return}
+ var ph=tmPhone();
+ if(!ph){box.innerHTML='<p class="wsub">ช่องทางโอนสลิปยังไม่เปิดใช้งาน กรุณาใช้ซองทรูมันนี่ หรือ <a href="'+esc(IGURL)+'" target="_blank" rel="noopener">ติดต่อแอดมิน</a></p>';return}
+ var nm=String((typeof SBC!=="undefined"&&SBC.TRUEMONEY_NAME)||"");
+ box.innerHTML='<div class="wsec">โอนเข้าทรูมันนี่ แล้วส่งสลิป</div><div class="wacct"><small>ทรูมันนี่วอลเล็ท'+(nm?' • '+esc(nm):'')+'</small><div class="wnum"><b>'+fmtPhone(ph)+'</b><button type="button" class="mini" data-wl="copyph">คัดลอก</button></div></div>'+
+  '<ol class="wsteps"><li>โอนเงินเข้าเบอร์ด้านบน (ขั้นต่ำ '+wbaht(tmMin())+')</li><li>กรอกจำนวนเงินที่โอน แล้วแนบสลิป</li><li>รอแอดมินตรวจสอบ เงินเข้ากระเป๋าหลังอนุมัติ</li></ol>'+
+  '<input class="inp" id="slamt" type="number" inputmode="decimal" min="'+tmMin()+'" placeholder="จำนวนเงินที่โอน (บาท)">'+
+  '<label class="wup" for="slfile"><span id="sltxt">แตะเพื่อเลือกรูปสลิป<br><small>JPG / PNG / WEBP</small></span><img id="slprev" alt="" hidden></label><input type="file" id="slfile" accept="image/*" hidden>'+
+  '<div id="werr" class="note" role="alert"></div><button class="main" id="wsl" data-wl="doslip" type="button">ส่งสลิปเพื่อเติมเงิน</button>'+
+  '<div class="wsec">รายการสลิปของคุณ</div><div id="wsls" class="wlist"><p class="wsub">กำลังโหลด...</p></div>';
+ slipList();
+}
+var SLST={pending:"รอตรวจสอบ",approved:"อนุมัติแล้ว",rejected:"ไม่ผ่าน"};
+function slipList(){
+ var s=getSess();if(!s)return;
+ rpc("my_slips",{p_session:s.token}).then(function(L){
+  var b=document.getElementById("wsls");if(!b||!Array.isArray(L))return;
+  if(!L.length){b.innerHTML='<p class="wsub">ยังไม่มีรายการ</p>';return}
+  b.innerHTML="";L.forEach(function(x){var d=document.createElement("div");d.className="wtx";
+   d.innerHTML='<span class="n"></span><b class="st '+esc(x.status)+'"></b>';
+   d.querySelector(".n").textContent=wbaht(x.amount)+" · "+new Date(+x.created_at).toLocaleString("th-TH")+(x.note?" · "+x.note:"");
+   d.querySelector("b").textContent=SLST[x.status]||x.status;b.appendChild(d)});
+ }).catch(function(){var b=document.getElementById("wsls");if(b)b.innerHTML='<p class="wsub">โหลดไม่สำเร็จ</p>'});
+}
+function slipShrink(file,cb){
+ var r=new FileReader();r.onerror=function(){cb(null)};
+ r.onload=function(){var im=new Image();im.onerror=function(){cb(null)};
+  im.onload=function(){var M=1100,w=im.width,h=im.height,k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+   var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+   var q=.72,u=c.toDataURL("image/jpeg",q);while(u.length>600000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}cb(u.length>650000?null:u)};
+  im.src=r.result};
+ r.readAsDataURL(file);
+}
+document.addEventListener("change",function(e){
+ var f=e.target;if(!f||f.id!=="slfile"||!f.files||!f.files[0])return;
+ var er=document.getElementById("werr"),t=document.getElementById("sltxt"),pv=document.getElementById("slprev");er.className="note";er.textContent="";
+ slipShrink(f.files[0],function(u){if(!u){SLIPIMG="";pv.hidden=true;t.hidden=false;er.className="note bad";er.textContent="อ่านรูปไม่ได้ ลองเลือกรูปสลิปใหม่";return}
+  SLIPIMG=u;pv.src=u;pv.hidden=false;t.hidden=true})});
+function doSlip(btn){
+ var s=getSess();if(!s)return;var e=document.getElementById("werr"),a=parseFloat(document.getElementById("slamt").value);e.className="note bad";
+ if(!(a>=tmMin())){e.textContent="ขั้นต่ำ "+wbaht(tmMin());return}
+ if(a>50000){e.textContent="จำนวนเงินสูงเกินไป";return}
+ if(!SLIPIMG){e.textContent="กรุณาแนบรูปสลิป";return}
+ btn.disabled=true;btn.textContent="กำลังส่งสลิป...";
+ rpc("slip_submit",{p_session:s.token,p_amount:a,p_image:SLIPIMG}).then(function(r){
+  btn.disabled=false;btn.textContent="ส่งสลิปเพื่อเติมเงิน";
+  if(r&&r.ok){SLIPIMG="";document.getElementById("slamt").value="";document.getElementById("slprev").hidden=true;document.getElementById("sltxt").hidden=false;document.getElementById("slfile").value="";e.className="note ok";e.textContent="ส่งสลิปแล้ว รอแอดมินตรวจสอบ";say("ส่งสลิปแล้ว");slipList();return}
+  e.textContent="ส่งสลิปไม่สำเร็จ ลองใหม่"
+ }).catch(function(er){btn.disabled=false;btn.textContent="ส่งสลิปเพื่อเติมเงิน";var x=werr(er);if(x.key==="login_required"){setSess(null);paintAcct();closeWm();authModal("login",topupModal);say(x.msg);return}e.textContent=x.msg});
 }
 function doTopup(btn){
  var s=getSess();if(!s)return;var l=document.getElementById("wlink"),e=document.getElementById("werr");e.className="note";e.textContent="";
@@ -1073,7 +1138,7 @@ document.addEventListener("click",function(e){
  var w=e.target.closest&&e.target.closest("[data-wl]");if(!w)return;e.preventDefault();e.stopPropagation();
  var a=w.dataset.wl;
  if(a==="close")closeWm();else if(a==="topup")topupModal();else if(a==="hist")histModal();
- else if(a==="buy")doBuy(w.dataset.k,w);else if(a==="qm"){BQ=Math.max(1,BQ-1);buyPaint(w.dataset.k)}else if(a==="qp"){BQ=Math.min(buyMax(w.dataset.k),BQ+1);buyPaint(w.dataset.k)}else if(a==="pw")pwModal();else if(a==="dopw")doPw(w);else if(a==="copyall")copyText(LASTKEYS.join("\n"),w);else if(a==="dotopup")doTopup(w);
+ else if(a==="buy")doBuy(w.dataset.k,w);else if(a==="qm"){BQ=Math.max(1,BQ-1);buyPaint(w.dataset.k)}else if(a==="qp"){BQ=Math.min(buyMax(w.dataset.k),BQ+1);buyPaint(w.dataset.k)}else if(a==="pw")pwModal();else if(a==="dopw")doPw(w);else if(a==="copyall")copyText(LASTKEYS.join("\n"),w);else if(a==="dotopup")doTopup(w);else if(a==="tab")tabPaint(w.dataset.t);else if(a==="doslip")doSlip(w);else if(a==="copyph")copyText(tmPhone(),w);
  else if(a==="copykey"){var kd=document.getElementById("wkey");if(kd)copyText(kd.dataset.v||"",w)}
  else if(a==="copyh"){var el=w.parentNode.querySelector(".wkey");if(el)copyText(el.dataset.v||"",w)}
 },true);
