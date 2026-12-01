@@ -584,6 +584,7 @@ render();
 var DEFAULT_TICKER=["⚡ น่าเชื่อถือ • รวดเร็ว • พรีเมียม","🎮 ร้านเกมครบทุกแพ็กเกจ","💳 ชำระเงินง่าย สแกน QR พร้อมเพย์","💬 สอบถามได้ที่ อินสตาแกรม @paitoon.rukhachan"];
 var TICKER=null,PAY0=PAY,IGQ0=IGQ,toastT;
 function say(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on")},2200)}
+function setKey(el,t){t=String(t==null?"":t);el.textContent="";var re=/https:\/\/[^\s"'<>()]+/g,m,i=0;while((m=re.exec(t))){if(m.index>i)el.appendChild(document.createTextNode(t.slice(i,m.index)));var a=document.createElement("a");a.href=m[0];a.target="_blank";a.rel="noopener noreferrer";a.textContent=m[0];a.style.cssText="color:var(--g);text-decoration:underline";el.appendChild(a);i=m.index+m[0].length}if(i<t.length)el.appendChild(document.createTextNode(t.slice(i)))}
 function okUrl(u){u=String(u||"");return /^https:\/\/[^\s"'<>()]+$/.test(u)?u:""}
 function sbFetch(path,o){o=o||{};var h={apikey:SB_KEY},k;if(/^eyJ/.test(SB_KEY))h.Authorization="Bearer "+SB_KEY;for(k in (o.headers||{}))h[k]=o.headers[k];
  var ac=typeof AbortController!=="undefined"?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},o.timeout||9000):null;
@@ -1017,7 +1018,7 @@ function doBuy(k,btn){
   WAL=+r.balance;paintAcct();loadStock();
   var L=Array.isArray(r.items)&&r.items.length?r.items.map(function(x){return x.secret}):[r.secret];LASTKEYS=L;
   wm('<h3>🎉 ซื้อสำเร็จ</h3><p class="wsub">'+esc(r.category)+' • '+esc(r.name)+' • '+L.length+' ชิ้น • รวม '+wbaht(r.total||r.price)+'</p><div class="wsec">ของที่คุณได้รับ</div><div id="wkeys"></div>'+(L.length>1?'<button class="main" id="wcp" data-wl="copyall" type="button">คัดลอกทั้งหมด</button>':'')+'<p class="wsub">เก็บไว้ที่เมนู <b>ประวัติการซื้อ</b> ดูย้อนหลังได้ตลอด • ยอดคงเหลือ '+wbaht(r.balance)+'</p><button class="ghost" data-wl="hist" type="button">ไปที่ประวัติการซื้อ</button>');
-  var kb=document.getElementById("wkeys");L.forEach(function(sv){var d=document.createElement("div");d.className="wit";d.innerHTML='<div class="wkey"></div><button type="button" class="mini" data-wl="copyh">คัดลอก</button>';var kd=d.querySelector(".wkey");kd.textContent=sv;kd.dataset.v=sv;kb.appendChild(d)});
+  var kb=document.getElementById("wkeys");L.forEach(function(sv){var d=document.createElement("div");d.className="wit";d.innerHTML='<div class="wkey"></div><button type="button" class="mini" data-wl="copyh">คัดลอก</button>';var kd=d.querySelector(".wkey");setKey(kd,sv);kd.dataset.v=sv;kb.appendChild(d)});
  }).catch(function(er){
   var x=werr(er);btn.disabled=false;btn.textContent="ยืนยันซื้อ";
   if(x.key==="login_required"){setSess(null);paintAcct();closeWm();authModal("login",function(){buyNow(k)});say(x.msg);return}
@@ -1138,7 +1139,7 @@ function histModal(){
    d.innerHTML='<div class="wh"><b></b><span></span></div><small></small><div class="wkey"></div><button type="button" class="mini" data-wl="copyh" data-i="'+i+'">คัดลอก</button>';
    d.querySelector("b").textContent=(p.category?p.category+" • ":"")+p.name;d.querySelector("span").textContent=wbaht(p.price);
    d.querySelector("small").textContent=new Date(+p.created_at).toLocaleString("th-TH");
-   var k=d.querySelector(".wkey");k.textContent=p.secret;k.dataset.v=p.secret;box.appendChild(d)});
+   var k=d.querySelector(".wkey");setKey(k,p.secret);k.dataset.v=p.secret;box.appendChild(d)});
  }).catch(function(){var box=document.getElementById("wlist");if(box)box.innerHTML='<p class="wsub">โหลดไม่สำเร็จ ลองใหม่</p>'});
  rpc("my_wallet_tx",{p_session:s.token}).then(function(L){
   var box=document.getElementById("wtx");if(!box||!Array.isArray(L))return;if(!L.length){box.innerHTML='<p class="wsub">ยังไม่มีรายการ</p>';return}
@@ -1686,5 +1687,35 @@ function boot(){addDrawer();addIG();
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else setTimeout(boot,0)
 })();
 
+</script>
+<script>
+(function(){
+var st=document.createElement("style");st.textContent=".ppo{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;animation:ppi .25s ease}@keyframes ppi{from{opacity:0}to{opacity:1}}.ppb{position:relative;max-width:min(92vw,480px);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:10px}.ppb img{display:block;max-width:100%;max-height:78vh;border-radius:16px;border:2px solid var(--g,#ff3347);box-shadow:0 10px 60px rgba(0,0,0,.6);animation:ppz .3s cubic-bezier(.2,1.3,.4,1)}@keyframes ppz{from{transform:scale(.8)}to{transform:scale(1)}}.ppx{position:absolute;top:-14px;right:-8px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#111;color:#fff;font-size:26px;line-height:1;cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.6)}.pph{background:none;border:0;color:#ddd;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:4px}.ppt{color:#fff;text-align:center;font-weight:700;text-shadow:0 2px 8px #000}.byt{position:fixed;left:12px;bottom:14px;z-index:90;max-width:min(86vw,340px);display:flex;gap:10px;align-items:center;background:rgba(18,12,16,.94);border:1px solid var(--g,#ff3347);border-radius:14px;padding:10px 14px;color:#fff;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5);transform:translateY(130%);opacity:0;transition:transform .35s cubic-bezier(.2,1.2,.4,1),opacity .3s;pointer-events:none}.byt.on{transform:none;opacity:1}.byt small{display:block;color:#aaa;font-size:12px}.byt svg{flex:none;width:22px;height:22px;color:var(--g,#ff3347)}";
+document.head.appendChild(st);
+function okImg(u){u=String(u||"");return /^(https:\/\/|data:image\/|[A-Za-z0-9_.\-\/]+$)/.test(u)}
+function popup(){var P=SBC.POPUP;if(!P||!P.image||!okImg(P.image))return;var id=String(P.id||P.image);
+ try{if(sessionStorage.getItem("dd_pop_s")===id)return;if(localStorage.getItem("dd_pop_h")===id+"|"+new Date().toDateString())return}catch(e){}
+ var o=document.createElement("div");o.className="ppo";var b=document.createElement("div");b.className="ppb";
+ var x=document.createElement("button");x.className="ppx";x.type="button";x.setAttribute("aria-label","ปิด");x.textContent="×";
+ var im=document.createElement("img");im.alt="ประกาศ";im.src=P.image;var el=im;
+ if(P.link&&/^https:\/\//.test(P.link)){var a=document.createElement("a");a.href=P.link;a.target="_blank";a.rel="noopener noreferrer";a.appendChild(im);el=a}
+ b.appendChild(x);b.appendChild(el);
+ if(P.text){var t=document.createElement("div");t.className="ppt";t.textContent=P.text;b.appendChild(t)}
+ var h=document.createElement("button");h.className="pph";h.type="button";h.textContent="ไม่แสดงอีกวันนี้";b.appendChild(h);o.appendChild(b);
+ function close(){try{sessionStorage.setItem("dd_pop_s",id)}catch(e){}o.remove()}
+ x.onclick=close;o.onclick=function(e){if(e.target===o)close()};
+ h.onclick=function(){try{localStorage.setItem("dd_pop_h",id+"|"+new Date().toDateString())}catch(e){}close()};
+ document.body.appendChild(o)}
+setTimeout(popup,700);
+var seen={},q=[],shown=0,first=true,card=null;
+function ago(ms){var s=Math.max(0,(Date.now()+(typeof TOFF==="number"?TOFF:0)-ms)/1000);if(s<90)return"เมื่อสักครู่";if(s<3600)return Math.round(s/60)+" นาทีที่แล้ว";return Math.round(s/3600)+" ชั่วโมงที่แล้ว"}
+function poll(){if(!LIVE||document.hidden)return;rpc("recent_buys",{p_limit:8}).then(function(r){if(!Array.isArray(r))return;var fresh=[];r.forEach(function(x){var k=x.at+"|"+x.name+"|"+x.product;if(!seen[k]){seen[k]=1;fresh.push(x)}});if(first){fresh=fresh.slice(0,3);first=false}fresh.reverse().forEach(function(x){q.push(x)})}).catch(function(){})}
+function show(){if(!q.length||shown>=15||document.hidden)return;if(document.querySelector(".ppo,.ov.on"))return;var x=q.shift();shown++;
+ if(!card){card=document.createElement("div");card.className="byt";document.body.appendChild(card)}
+ card.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2.5l2.2 11h10.6L20.5 8H6.2"/></svg><div><span></span><small></small></div>';
+ card.querySelector("span").textContent=x.name+" เพิ่งซื้อ "+x.product;card.querySelector("small").textContent=ago(+x.at);
+ card.classList.add("on");setTimeout(function(){card.classList.remove("on")},5200)}
+setTimeout(poll,5000);setInterval(poll,45000);setTimeout(function(){show();setInterval(show,9000)},8000);
+})();
 </script>
 </body></html>
