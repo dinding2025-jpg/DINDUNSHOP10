@@ -1105,10 +1105,10 @@ function doTopup(btn){
  .then(function(r){return r.json().catch(function(){return {error:"bad_response"}}).then(function(j){return {ok:r.ok,j:j}})})
  .then(function(x){
   btn.disabled=false;btn.textContent="เติมเงิน";
-  if(x.ok&&x.j&&x.j.ok){WAL=+x.j.balance;paintAcct();var b=document.getElementById("wbb");if(b)b.textContent=wbaht(WAL);l.value="";e.className="note ok";e.textContent="เติมเงินสำเร็จ +"+wbaht(x.j.amount);say("เติมเงินสำเร็จ");return}
+  if(x.ok&&x.j&&x.j.ok){WAL=+x.j.balance;paintAcct();var b=document.getElementById("wbb");if(b)b.textContent=wbaht(WAL);l.value="";e.className="note ok";e.textContent="เติมเงินสำเร็จ +"+wbaht(x.j.amount);say("เติมเงินสำเร็จ");if(window.ddSnd)ddSnd("coin");return}
   if(x.j&&x.j.error==="login_required"){setSess(null);paintAcct();closeWm();authModal("login",topupModal);return}
-  e.className="note bad";e.textContent=(x.j&&x.j.message)||"เติมเงินไม่สำเร็จ ลองใหม่หรือติดต่อแอดมิน";
- }).catch(function(){btn.disabled=false;btn.textContent="เติมเงิน";e.className="note bad";e.innerHTML='ระบบเติมเงินอัตโนมัติยังไม่พร้อมใช้งาน กรุณา <a href="'+esc(IGURL)+'" target="_blank" rel="noopener">ติดต่อแอดมิน</a> เพื่อเติมเงิน'});
+  e.className="note bad";e.textContent=(x.j&&x.j.message)||"เติมเงินไม่สำเร็จ ลองใหม่หรือติดต่อแอดมิน";if(window.ddSnd)ddSnd("err");
+ }).catch(function(){if(window.ddSnd)ddSnd("err");btn.disabled=false;btn.textContent="เติมเงิน";e.className="note bad";e.innerHTML='ระบบเติมเงินอัตโนมัติยังไม่พร้อมใช้งาน กรุณา <a href="'+esc(IGURL)+'" target="_blank" rel="noopener">ติดต่อแอดมิน</a> เพื่อเติมเงิน'});
 }
 function pwModal(){
  var s=getSess();if(!s){authModal("login",pwModal);return}
@@ -1690,6 +1690,25 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <script>
 (function(){
+var AC=null,on=true;try{on=localStorage.getItem("dd_snd")!=="0"}catch(e){}
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AC=new C()}catch(e){return null}}if(AC.state==="suspended"){try{AC.resume()}catch(e){}}return AC}
+function tone(f,d,ty,g,t0,sl){var a=ctx();if(!a||!on)return;try{var t=a.currentTime+(t0||0),o=a.createOscillator(),v=a.createGain();o.type=ty||"sine";o.frequency.setValueAtTime(f,t);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t+d);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g||.1,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+var S={click:function(){tone(1000,.045,"triangle",.09,0,520)},
+ok:function(){tone(784,.14,"sine",.12,0);tone(988,.14,"sine",.1,.09);tone(1318,.3,"sine",.1,.18)},
+err:function(){tone(240,.28,"sawtooth",.07,0,110)},
+pop:function(){tone(420,.22,"sine",.1,0,880)},
+coin:function(){tone(1568,.07,"square",.06,0);tone(2093,.45,"sine",.12,.07);tone(2637,.4,"sine",.08,.2);tone(1046,.5,"triangle",.05,.07)},
+ding:function(){tone(1318,.5,"sine",.09,0);tone(1975,.4,"sine",.05,.04)}};
+window.ddSnd=function(n){if(S[n])S[n]()};
+document.addEventListener("pointerdown",function(e){var t=e.target&&e.target.closest&&e.target.closest("button,a,[role=button],.btn,[data-act],[data-m],[data-k],[data-wl],.cat");if(!t||t.disabled||t.id==="sndBtn")return;S.click()},true);
+var OK={buy_with_wallet:1,slip_submit:1,attach_slip:1,review_submit:1,customer_change_password:1,create_order:1,spin_wheel:1};
+var _r=rpc;rpc=function(fn,a){var p=_r(fn,a);if(OK[fn])p.then(function(r){if(r&&typeof r==="object"&&r.ok===false)S.err();else S.ok()},function(){S.err()});return p};
+function lab(b){b.innerHTML="<i>"+(on?"\uD83D\uDD0A":"\uD83D\uDD07")+"</i>เสียงเมื่อกด: "+(on?"เปิด":"ปิด")}
+var l=document.querySelector("#dr .drl");if(l){var b=document.createElement("button");b.id="sndBtn";b.type="button";lab(b);b.onclick=function(){on=!on;try{localStorage.setItem("dd_snd",on?"1":"0")}catch(e){}lab(b);if(on)S.click()};l.appendChild(b)}
+})();
+</script>
+<script>
+(function(){
 var st=document.createElement("style");st.textContent=".ppo{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;animation:ppi .25s ease}@keyframes ppi{from{opacity:0}to{opacity:1}}.ppb{position:relative;max-width:min(92vw,480px);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:10px}.ppb img{display:block;max-width:100%;max-height:78vh;border-radius:16px;border:2px solid var(--g,#ff3347);box-shadow:0 10px 60px rgba(0,0,0,.6);animation:ppz .3s cubic-bezier(.2,1.3,.4,1)}@keyframes ppz{from{transform:scale(.8)}to{transform:scale(1)}}.ppx{position:absolute;top:-14px;right:-8px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#111;color:#fff;font-size:26px;line-height:1;cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.6)}.pph{background:none;border:0;color:#ddd;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:4px}.ppt{color:#fff;text-align:center;font-weight:700;text-shadow:0 2px 8px #000}.byt{position:fixed;left:12px;bottom:14px;z-index:90;max-width:min(86vw,340px);display:flex;gap:10px;align-items:center;background:rgba(18,12,16,.94);border:1px solid var(--g,#ff3347);border-radius:14px;padding:10px 14px;color:#fff;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.5);transform:translateY(130%);opacity:0;transition:transform .35s cubic-bezier(.2,1.2,.4,1),opacity .3s;pointer-events:none}.byt.on{transform:none;opacity:1}.byt small{display:block;color:#aaa;font-size:12px}.byt svg{flex:none;width:22px;height:22px;color:var(--g,#ff3347)}";
 document.head.appendChild(st);
 function okImg(u){u=String(u||"");return /^(https:\/\/|data:image\/|[A-Za-z0-9_.\-\/]+$)/.test(u)}
@@ -1706,7 +1725,7 @@ function popOne(L,i){if(i>=L.length)return;var P=L[i],id=String(P.id||P.image).s
  function close(){var Z=hid();if(Z.s.indexOf(id)<0)Z.s.push(id);try{sessionStorage.setItem("dd_pop_s",JSON.stringify(Z.s))}catch(e){}o.remove();setTimeout(function(){popOne(L,i+1)},250)}
  x.onclick=close;o.onclick=function(e){if(e.target===o)close()};
  h.onclick=function(){var Z=hid();Z.h[id]=today;try{localStorage.setItem("dd_pop_h",JSON.stringify(Z.h))}catch(e){}close()};
- document.body.appendChild(o)}
+ document.body.appendChild(o);if(window.ddSnd)ddSnd("pop")}
 function popup(n){n=n||0;if(!LIVE){if(n<12)setTimeout(function(){popup(n+1)},700);return}
  rpc("public_popups",{}).then(function(r){var L=(Array.isArray(r)?r:[]).filter(function(p){return p&&okImg(p.image)});
   if(!L.length){var C=SBC.POPUP;if(C)L=(Array.isArray(C)?C:[C]).filter(function(p){return p&&okImg(p.image)})}popOne(L,0)}).catch(function(){var C=SBC.POPUP;if(C)popOne((Array.isArray(C)?C:[C]).filter(function(p){return p&&okImg(p.image)}),0)})}
@@ -1718,7 +1737,7 @@ function show(){if(!q.length||shown>=15||document.hidden)return;if(document.quer
  if(!card){card=document.createElement("div");card.className="byt";document.body.appendChild(card)}
  card.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2.5l2.2 11h10.6L20.5 8H6.2"/></svg><div><span></span><small></small></div>';
  card.querySelector("span").textContent=x.name+" เพิ่งซื้อ "+x.product;card.querySelector("small").textContent=ago(+x.at);
- card.classList.add("on");setTimeout(function(){card.classList.remove("on")},5200)}
+ card.classList.add("on");if(window.ddSnd)ddSnd("ding");setTimeout(function(){card.classList.remove("on")},5200)}
 setTimeout(poll,5000);setInterval(poll,45000);setTimeout(function(){show();setInterval(show,9000)},8000);
 })();
 </script>
